@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RideFlow — Driver Command Centre</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="index.css"/>
+<style>
+  :root { --sidebar-w: 270px; }
+  body { display: flex; background: #050508; min-height: 100vh; }
+
+  .sidebar {
+    width: var(--sidebar-w); height: 100vh; position: fixed; left:0; top:0;
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 32px 20px; display: flex; flex-direction: column; z-index: 100;
+  }
+  .sidebar-logo { margin-bottom: 40px; padding-left: 12px; }
+  .sidebar-logo h1 { font-size: 1.6rem; }
+  .sidebar-logo h1 span { color: var(--accent); }
+
+  .nav-menu { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .nav-link {
+    display: flex; align-items: center; gap: 12px; padding: 13px 16px;
+    border-radius: 14px; color: var(--text-dim); text-decoration: none;
+    font-weight: 600; font-size: 0.9rem; transition: all 0.3s;
+    border: none; background: transparent; cursor: pointer; width: 100%; text-align: left;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-link.active { color: #000; background: var(--accent-gradient); box-shadow: 0 4px 12px rgba(247,201,72,0.2); }
+  .nav-link .icon { font-size: 1.1rem; }
+
+  .sidebar-footer { padding-top: 20px; border-top: 1px solid var(--border); }
+  .user-profile { display: flex; align-items: center; gap: 12px; padding: 8px; }
+  .user-avatar {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--accent-gradient); display: flex; align-items: center;
+    justify-content: center; font-weight: 800; color: #000; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .user-meta .name { font-weight: 700; font-size: 0.88rem; }
+  .user-meta .role { font-size: 0.72rem; color: var(--text-muted); }
+
+  .main-content { margin-left: var(--sidebar-w); flex: 1; padding: 40px 48px; }
+  .page { display: none; }
+  .page.active { display: block; animation: slideUp 0.5s ease-out; }
+
+  .header-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 36px; }
+  .header-row h2 { font-size: 2.2rem; margin-bottom: 4px; }
+  .header-row p { color: var(--text-dim); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 36px; }
+  .stat-card {
+    padding: 22px; background: var(--surface); border-radius: 20px;
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+  }
+  .stat-card .label { font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat-card .value { font-size: 2rem; margin-top: 8px; font-family: 'Syne', sans-serif; line-height: 1; }
+  .stat-card .sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; }
+
+  /* Online/Offline Toggle */
+  .status-toggle {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px 28px; margin-bottom: 28px;
+  }
+  .toggle-switch {
+    position: relative; width: 64px; height: 34px; flex-shrink: 0;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: rgba(255,255,255,0.1);
+    border-radius: 34px; cursor: pointer; transition: 0.3s;
+    border: 1px solid var(--border);
+  }
+  .toggle-slider:before {
+    content:''; position: absolute; height: 26px; width: 26px;
+    left: 4px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.3s;
+  }
+  input:checked + .toggle-slider { background: linear-gradient(135deg, #22c55e, #16a34a); border-color: transparent; }
+  input:checked + .toggle-slider:before { transform: translateX(30px); }
+
+  /* Ride cards */
+  .ride-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 24px; margin-bottom: 16px;
+    transition: all 0.3s;
+  }
+  .ride-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-2px); }
+  .ride-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .ride-route { font-weight: 700; font-size: 1.05rem; }
+  .ride-fare { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--accent); }
+  .ride-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+  .ride-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+  .pill { padding: 4px 12px; border-radius: 100px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; display:inline-block; }
+  .pill-green { background:rgba(34,197,94,0.12); color:#22c55e; }
+  .pill-yellow { background:rgba(247,201,72,0.12); color:var(--accent); }
+  .pill-red { background:rgba(239,68,68,0.12); color:#ef4444; }
+  .pill-blue { background:rgba(99,102,241,0.12); color:#818cf8; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--text-muted); font-size: 0.95rem;
+  }
+  .empty-state .icon { font-size: 3rem; display: block; margin-bottom: 16px; opacity: 0.4; }
+
+  /* Active ride banner */
+  .active-trip-card {
+    background: linear-gradient(135deg, rgba(34,197,94,0.1), rgba(22,163,74,0.05));
+    border: 1px solid rgba(34,197,94,0.25); border-radius: 24px;
+    padding: 28px; margin-bottom: 28px;
+  }
+  .active-trip-card h3 { font-size: 1.3rem; margin-bottom: 12px; color: #22c55e; }
+
+  /* Verification warning */
+  .unverified-banner {
+    background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(220,38,38,0.06));
+    border: 1px solid rgba(239,68,68,0.3); border-radius: 18px; padding: 20px 24px;
+    margin-bottom: 24px; display: none;
+  }
+  .unverified-banner h4 { color: #ef4444; margin-bottom: 6px; }
+  .unverified-banner p { color: var(--text-dim); font-size: 0.9rem; }
+
+  .data-table { width:100%; border-collapse:collapse; }
+  .data-table th, .data-table td { padding:12px 14px; text-align:left; border-bottom:1px solid var(--border); font-size:0.85rem; }
+  .data-table th { color:var(--text-muted); font-size:0.7rem; text-transform:uppercase; font-weight:700; }
+  .data-table tr:last-child td { border-bottom:none; }
+
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .live-dot {
+    width:10px; height:10px; background:#22c55e; border-radius:50%;
+    display:inline-block; animation: pulse-dot 1.5s infinite; margin-right:8px;
+  }
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Ride<span>Flow</span></h1>
+  </div>
+  <nav class="nav-menu">
+    <button class="nav-link active" onclick="showPage('home')"><span class="icon">🏠</span> Overview</button>
+    <button class="nav-link" onclick="showPage('pending')"><span class="icon">📍</span> Available Rides</button>
+    <button class="nav-link" onclick="showPage('trips')"><span class="icon">📋</span> Trip History</button>
+    <button class="nav-link" onclick="showPage('earnings')"><span class="icon">💰</span> Earnings</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-profile">
+      <div class="user-avatar" id="avatarInitial">D</div>
+      <div class="user-meta">
+        <div class="name" id="sidebarName">Driver</div>
+        <div class="role" id="sidebarVerif">—</div>
+      </div>
+      <button onclick="logout()" style="margin-left:auto; padding:8px; background:transparent; border:1px solid var(--border); border-radius:10px; cursor:pointer; color:var(--text-muted);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<main class="main-content">
+
+  <!-- HOME / OVERVIEW PAGE -->
+  <div class="page active" id="page-home">
+    <div class="header-row">
+      <div>
+        <h2 id="welcomeMsg">Welcome, Driver</h2>
+        <p>Your command centre is live.</p>
+      </div>
+      <div id="pollIndicator" style="font-size:0.8rem; color:var(--text-muted)">
+        <span class="live-dot"></span>Live updates active
+      </div>
+    </div>
+
+    <!-- Unverified warning -->
+    <div class="unverified-banner" id="unverifiedBanner">
+      <h4>⚠️ Account Not Yet Verified</h4>
+      <p>Admin must verify your account before you can accept rides. You can still go online/offline but ride requests will be blocked until verification is complete.</p>
+    </div>
+
+    <!-- Online/Offline toggle -->
+    <div class="status-toggle">
+      <label class="toggle-switch">
+        <input type="checkbox" id="availToggle" onchange="toggleAvailability()"/>
+        <span class="toggle-slider"></span>
+      </label>
+      <div>
+        <div style="font-weight:700; font-size:1rem" id="availLabel">Offline</div>
+        <div style="font-size:0.8rem; color:var(--text-muted)">Toggle to start accepting rides</div>
+      </div>
+      <div style="margin-left:auto; font-size:0.85rem; color:var(--text-muted)" id="verificationPill"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="label">Total Trips</div>
+        <div class="value" id="statTrips">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Avg Rating</div>
+        <div class="value" id="statRating">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Wallet Balance</div>
+        <div class="value" id="statWallet" style="font-size:1.5rem">Rs. 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Today's Earnings</div>
+        <div class="value" id="statToday" style="font-size:1.5rem">Rs. 0</div>
+      </div>
+    </div>
+
+    <!-- Active ride (shown when on trip) -->
+    <div id="activeTripSection"></div>
+
+    <!-- Quick pending preview -->
+    <div class="glass-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
+        <h3>Nearby Ride Requests</h3>
+        <button onclick="showPage('pending')" style="background:transparent; border:none; color:var(--accent); font-weight:700; cursor:pointer; font-size:0.85rem">View All →</button>
+      </div>
+      <div id="homePendingList"><div class="empty-state"><span class="icon">🔍</span>No pending rides right now</div></div>
+    </div>
+  </div>
+
+  <!-- AVAILABLE RIDES PAGE -->
+  <div class="page" id="page-pending">
+    <div class="header-row">
+      <div>
+        <h2>Available Rides</h2>
+        <p>Accept a ride to start earning.</p>
+      </div>
+      <button onclick="loadPending()" style="background:transparent; border:1px solid var(--border); border-radius:12px; padding:10px 20px; color:var(--text-dim); cursor:pointer; font-weight:600">↻ Refresh</button>
+    </div>
+    <div id="pendingList"><div class="empty-state"><span class="icon">🚦</span>No rides available right now. Go Online to start receiving requests.</div></div>
+  </div>
+
+  <!-- TRIP HISTORY PAGE -->
+  <div class="page" id="page-trips">
+    <div class="header-row">
+      <h2>Trip History</h2>
+    </div>
+    <div class="glass-card">
+      <div id="tripHistoryList"><div class="empty-state">Loading trips…</div></div>
+    </div>
+  </div>
+
+  <!-- EARNINGS PAGE -->
+  <div class="page" id="page-earnings">
+    <div class="header-row">
+      <h2>Earnings & Wallet</h2>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:28px">
+      <div class="stat-card">
+        <div class="label">Wallet Balance</div>
+        <div class="value" id="earnWallet" style="font-size:1.8rem">Rs. 0</div>
+        <div class="sub">Available for payout</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Today's Earnings</div>
+        <div class="value" id="earnToday" style="font-size:1.8rem">Rs. 0</div>
+      </div>
+    </div>
+    <div class="glass-card">
+      <h3 style="margin-bottom:16px">Request Payout</h3>
+      <div style="display:flex; gap:12px; align-items:center">
+        <input type="number" id="payoutAmount" placeholder="Amount (Rs.)" style="flex:1; max-width:280px"/>
+        <button class="btn btn-primary" onclick="requestPayout()">Request Payout</button>
+      </div>
+      <p style="color:var(--text-muted); font-size:0.82rem; margin-top:12px">Payouts are processed by admin within 24 hours.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  const t = localStorage.getItem('rf_token');
+  if (!t) window.location = '/login';
+  const headers = { 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' };
+
+  let driverProfile = {};
+  let pollInterval = null;
+  let lastPendingCount = -1;
+
+  // ─── INIT ────────────────────────────────────────────────────────────────────
+  async function init() {
+    try {
+      const res = await fetch('/api/driver/profile', { headers });
+      const d = await res.json();
+      if (d.error) { window.location = '/login'; return; }
+      driverProfile = d;
+
+      document.getElementById('sidebarName').innerText = d.Full_Name;
+      document.getElementById('welcomeMsg').innerText = `Welcome, ${d.Full_Name.split(' ')[0]} 👋`;
+      document.getElementById('avatarInitial').innerText = d.Full_Name[0];
+      document.getElementById('statTrips').innerText = d.Total_Trips || 0;
+      document.getElementById('statRating').innerText = d.Avg_Rating > 0 ? parseFloat(d.Avg_Rating).toFixed(2) : '—';
+      document.getElementById('statWallet').innerText = 'Rs. ' + (d.Wallet_Balance || 0);
+      document.getElementById('earnWallet').innerText = 'Rs. ' + (d.Wallet_Balance || 0);
+
+      // Verification status
+      const verifEl = document.getElementById('verificationPill');
+      const sideVerif = document.getElementById('sidebarVerif');
+      if (d.Verification_Status === 'Verified') {
+        verifEl.innerHTML = `<span class="pill pill-green">✓ Verified</span>`;
+        sideVerif.innerText = 'Verified Driver';
+        document.getElementById('unverifiedBanner').style.display = 'none';
+      } else {
+        verifEl.innerHTML = `<span class="pill pill-yellow">${d.Verification_Status || 'Pending'}</span>`;
+        sideVerif.innerText = d.Verification_Status || 'Pending Verification';
+        document.getElementById('unverifiedBanner').style.display = 'block';
+      }
+
+      // Availability toggle
+      const toggle = document.getElementById('availToggle');
+      toggle.checked = d.Availability_Status === 'Online' || d.Availability_Status === 'On Trip';
+      updateAvailLabel(d.Availability_Status);
+
+      loadEarningsStats();
+      loadActiveTrip();
+      loadPendingHome();
+      startPolling();
+    } catch(e) { console.error(e); }
+  }
+
+  function updateAvailLabel(status) {
+    const label = document.getElementById('availLabel');
+    if (status === 'Online') { label.innerText = 'Online — Accepting Rides'; label.style.color = '#22c55e'; }
+    else if (status === 'On Trip') { label.innerText = 'On Trip'; label.style.color = 'var(--accent)'; }
+    else { label.innerText = 'Offline'; label.style.color = 'var(--text-muted)'; }
+  }
+
+  async function toggleAvailability() {
+    const toggle = document.getElementById('availToggle');
+    const newStatus = toggle.checked ? 'Online' : 'Offline';
+    try {
+      const res = await fetch('/api/driver/availability', {
+        method: 'PUT', headers,
+        body: JSON.stringify({ status: newStatus })
+      });
+      if (res.ok) updateAvailLabel(newStatus);
+      else { toggle.checked = !toggle.checked; alert('Failed to update status'); }
+    } catch(e) { toggle.checked = !toggle.checked; }
+  }
+
+  // ─── ACTIVE TRIP ─────────────────────────────────────────────────────────────
+  async function loadActiveTrip() {
+    const sec = document.getElementById('activeTripSection');
+    try {
+      const res = await fetch('/api/driver/poll', { headers });
+      const data = await res.json();
+      const ride = data.activeRide;
+      if (ride && ride.Ride_Status !== 'Requested') {
+        renderActiveTrip(ride, sec);
+      } else {
+        sec.innerHTML = '';
+      }
+    } catch(e) {}
+  }
+
+  function renderActiveTrip(ride, sec) {
+    const statusSteps = ['Accepted','Driver En Route','In Progress','Completed'];
+    const nextActions = {
+      'Accepted':       { label: '🚗 En Route', next: 'Driver En Route' },
+      'Driver En Route':{ label: '🛬 Arrived — Start Trip', next: 'In Progress' },
+      'In Progress':    { label: '🏁 Complete Trip', next: 'Completed' }
+    };
+    const action = nextActions[ride.Ride_Status];
+
+    sec.innerHTML = `
+      <div class="active-trip-card">
+        <h3><span class="live-dot"></span>Active Trip</h3>
+        <div style="margin-bottom:16px">
+          <div style="font-weight:700; font-size:1.1rem; margin-bottom:6px">${ride.Pickup_Address || '—'} → ${ride.Dropoff_Address || '—'}</div>
+          <div style="font-size:0.85rem; color:var(--text-muted)">Rider: ${ride.Rider_Name || '—'} &nbsp;|&nbsp; Fare: <b style="color:var(--accent)">Rs. ${ride.Fare || 0}</b></div>
+          <div style="margin-top:8px"><span class="pill pill-green">${ride.Ride_Status}</span></div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap">
+          ${action ? `<button class="btn btn-primary btn-sm" onclick="updateStatus(${ride.Ride_Id}, '${action.next}')">${action.label}</button>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="markCashPaid(${ride.Ride_Id})">✅ Mark Cash Received</button>
+          <button onclick="rateRider(${ride.Ride_Id})" style="padding:8px 16px; background:transparent; border:1px solid var(--border); border-radius:10px; cursor:pointer; color:var(--text-dim); font-weight:600; font-size:0.82rem">⭐ Rate Rider</button>
+        </div>
+      </div>`;
+  }
+
+  // ─── PENDING RIDES ───────────────────────────────────────────────────────────
+  async function loadPending() {
+    const list = document.getElementById('pendingList');
+    try {
+      const res = await fetch('/api/driver/pending-rides', { headers });
+      const rides = await res.json();
+      if (!rides.length) {
+        list.innerHTML = '<div class="empty-state"><span class="icon">🚦</span>No rides available right now.</div>';
+        return;
+      }
+      list.innerHTML = rides.map(r => `
+        <div class="ride-card">
+          <div class="ride-card-header">
+            <div>
+              <div class="ride-route">${r.Pickup_Address} → ${r.Dropoff_Address}</div>
+              <div class="ride-meta">Rider: ${r.Rider_Name} &nbsp;•&nbsp; Rating: ${r.Rider_Rating > 0 ? '⭐ ' + parseFloat(r.Rider_Rating).toFixed(1) : 'New'}</div>
+            </div>
+            <div class="ride-fare">Rs. ${r.Fare || '~150'}</div>
+          </div>
+          <div class="ride-actions">
+            <button class="btn btn-primary btn-sm" onclick="acceptRide(${r.Ride_Id})">✓ Accept</button>
+            <button class="btn btn-outline btn-sm" onclick="rejectRide(${r.Ride_Id}, this)">✗ Pass</button>
+          </div>
+        </div>`).join('');
+    } catch(e) {
+      list.innerHTML = '<div class="empty-state" style="color:#ef4444">Error loading rides</div>';
+    }
+  }
+
+  async function loadPendingHome() {
+    const list = document.getElementById('homePendingList');
+    try {
+      const res = await fetch('/api/driver/pending-rides', { headers });
+      const rides = await res.json();
+      if (!rides.length) {
+        list.innerHTML = '<div class="empty-state"><span class="icon">🔍</span>No pending rides right now</div>';
+        return;
+      }
+      list.innerHTML = rides.slice(0, 3).map(r => `
+        <div class="ride-card" style="margin-bottom:12px">
+          <div class="ride-card-header">
+            <div>
+              <div class="ride-route" style="font-size:0.95rem">${r.Pickup_Address.split(',')[0]} → ${r.Dropoff_Address.split(',')[0]}</div>
+              <div class="ride-meta">${r.Rider_Name} &nbsp;•&nbsp; Rs. ${r.Fare || '~150'}</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="acceptRide(${r.Ride_Id})">Accept</button>
+          </div>
+        </div>`).join('');
+    } catch(e) {}
+  }
+
+  async function acceptRide(rideId) {
+    if (driverProfile.Verification_Status !== 'Verified') {
+      return alert('Your account is not verified by admin yet. You cannot accept rides until admin verifies you.');
+    }
+    try {
+      const res = await fetch('/api/driver/accept-ride', {
+        method: 'POST', headers,
+        body: JSON.stringify({ ride_id: rideId })
+      });
+      const data = await res.json();
+      if (data.success) {
+        updateAvailLabel('On Trip');
+        showPage('home');
+        loadActiveTrip();
+        loadPendingHome();
+      } else {
+        alert(data.error || 'Failed to accept ride');
+      }
+    } catch(e) { alert('Error accepting ride'); }
+  }
+
+  function rejectRide(rideId, btn) {
+    btn.closest('.ride-card').remove();
+  }
+
+  async function updateStatus(rideId, status) {
+    try {
+      const res = await fetch('/api/driver/update-ride-status', {
+        method: 'POST', headers,
+        body: JSON.stringify({ ride_id: rideId, status })
+      });
+      if (res.ok) {
+        if (status === 'Completed') { updateAvailLabel('Online'); }
+        loadActiveTrip();
+        init();
+      } else {
+        const d = await res.json();
+        alert(d.error || 'Update failed');
+      }
+    } catch(e) { alert('Error updating status'); }
+  }
+
+  async function markCashPaid(rideId) {
+    if (!confirm('Confirm cash received from rider?')) return;
+    try {
+      const res = await fetch('/api/driver/mark-cash-paid', {
+        method: 'POST', headers,
+        body: JSON.stringify({ ride_id: rideId })
+      });
+      const data = await res.json();
+      if (data.success || res.ok) {
+        showToast('✓ Cash payment recorded. Trip completed!', '#22c55e');
+        updateAvailLabel('Online');
+        document.getElementById('activeTripSection').innerHTML = '';
+        init();
+      } else {
+        alert(data.error || 'Failed to record payment');
+      }
+    } catch(e) { alert('Error'); }
+  }
+
+  // ─── TRIP HISTORY ────────────────────────────────────────────────────────────
+  async function loadTrips() {
+    const list = document.getElementById('tripHistoryList');
+    try {
+      const res = await fetch('/api/driver/rides', { headers });
+      const rides = await res.json();
+      if (!rides.length) {
+        list.innerHTML = '<div class="empty-state"><span class="icon">📋</span>No trips yet.</div>';
+        return;
+      }
+      list.innerHTML = `<table class="data-table">
+        <thead><tr>
+          <th>Route</th><th>Rider</th><th>Fare</th><th>Status</th><th>Date</th>
+        </tr></thead>
+        <tbody>
+          ${rides.map(r => `
+            <tr>
+              <td style="font-weight:600">${(r.Pickup_Address||'').split(',')[0]} → ${(r.Dropoff_Address||'').split(',')[0]}</td>
+              <td>${r.Rider_Name||'—'}</td>
+              <td style="color:var(--accent); font-weight:700">Rs. ${r.Fare||0}</td>
+              <td><span class="pill ${r.Ride_Status==='Completed'?'pill-green':r.Ride_Status==='Cancelled'?'pill-red':'pill-yellow'}">${r.Ride_Status}</span></td>
+              <td style="color:var(--text-muted)">${r.Start_Time ? new Date(r.Start_Time).toLocaleDateString('en-GB') : '—'}</td>
+            </tr>`).join('')}
+        </tbody></table>`;
+    } catch(e) { list.innerHTML = '<div class="empty-state" style="color:#ef4444">Error loading trips</div>'; }
+  }
+
+  // ─── EARNINGS ────────────────────────────────────────────────────────────────
+  async function loadEarningsStats() {
+    try {
+      const res = await fetch('/api/driver/earnings-stats', { headers });
+      const d = await res.json();
+      document.getElementById('statToday').innerText = 'Rs. ' + Math.round(d.todayEarnings || 0);
+      document.getElementById('earnToday').innerText = 'Rs. ' + Math.round(d.todayEarnings || 0);
+    } catch(e) {}
+  }
+
+  async function requestPayout() {
+    const amt = parseFloat(document.getElementById('payoutAmount').value);
+    if (!amt || amt <= 0) return alert('Enter a valid amount');
+    try {
+      const res = await fetch('/api/driver/request-payout', {
+        method: 'POST', headers,
+        body: JSON.stringify({ amount: amt })
+      });
+      if (res.ok) { showToast('✓ Payout requested!', '#22c55e'); init(); }
+      else { const d = await res.json(); alert(d.error || 'Payout failed'); }
+    } catch(e) { alert('Error'); }
+  }
+
+  // ─── RATING MODAL ─────────────────────────────────────────────────────────────
+  function rateRider(rideId) {
+    const existing = document.getElementById('rateModal');
+    if (existing) existing.remove();
+    const modal = document.createElement('div');
+    modal.id = 'rateModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(6px)';
+    modal.innerHTML = `
+      <div style="background:#111118;border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:32px;width:100%;max-width:420px;margin:16px">
+        <h3 style="font-family:'Syne',sans-serif;font-size:1.4rem;margin-bottom:8px;color:#fff">Rate the Rider</h3>
+        <p style="color:rgba(255,255,255,0.5);font-size:0.88rem;margin-bottom:24px">How was the passenger?</p>
+        <div id="dRateStars" data-selected="5" style="display:flex;gap:12px;font-size:2.5rem;margin-bottom:20px;justify-content:center">
+          ${[1,2,3,4,5].map(v=>`<span data-v="${v}" style="cursor:pointer;color:#f7c948;opacity:1;transition:opacity 0.2s">★</span>`).join('')}
+        </div>
+        <textarea id="dRateComment" placeholder="Optional feedback..." rows="3"
+          style="resize:none;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;width:100%;color:#fff;padding:12px;font-family:inherit;font-size:0.88rem;box-sizing:border-box;margin-bottom:20px"></textarea>
+        <div style="display:flex;gap:12px">
+          <button onclick="submitRiderRating(${rideId})"
+            style="flex:1;padding:13px;background:linear-gradient(135deg,#f7c948,#ff6b35);color:#000;font-weight:700;border:none;border-radius:12px;cursor:pointer">Submit</button>
+          <button onclick="document.getElementById('rateModal').remove()"
+            style="padding:13px 20px;background:transparent;color:rgba(255,255,255,0.6);font-weight:600;border:1px solid rgba(255,255,255,0.15);border-radius:12px;cursor:pointer">Skip</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.querySelectorAll('[data-v]').forEach(s => {
+      s.addEventListener('click', () => {
+        const v = parseInt(s.dataset.v);
+        document.getElementById('dRateStars').dataset.selected = v;
+        modal.querySelectorAll('[data-v]').forEach(st => st.style.opacity = parseInt(st.dataset.v) <= v ? '1' : '0.3');
+      });
+    });
+    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  }
+
+  async function submitRiderRating(rideId) {
+    const score = document.getElementById('dRateStars').dataset.selected || 5;
+    const comment = document.getElementById('dRateComment').value;
+    try {
+      const res = await fetch('/api/driver/rate-rider', {
+        method: 'POST', headers,
+        body: JSON.stringify({ ride_id: rideId, score: parseInt(score), comment })
+      });
+      document.getElementById('rateModal')?.remove();
+      if (res.ok) showToast('✓ Rating submitted!', '#22c55e');
+      else { const d = await res.json(); alert(d.error || 'Rating failed'); }
+    } catch(e) { alert('Error'); }
+  }
+
+  // ─── POLLING ──────────────────────────────────────────────────────────────────
+  // Poll every 5s so driver sees new rides and status changes without re-login
+  function startPolling() {
+    if (pollInterval) return;
+    pollInterval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/driver/poll', { headers });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // Update verification status if it changed
+        if (data.verificationStatus && data.verificationStatus !== driverProfile.Verification_Status) {
+          driverProfile.Verification_Status = data.verificationStatus;
+          init();
+          return;
+        }
+
+        // If pending count changed, refresh the pending sections
+        if (data.pendingCount !== lastPendingCount) {
+          lastPendingCount = data.pendingCount;
+          loadPendingHome();
+          const pendingPage = document.getElementById('page-pending');
+          if (pendingPage && pendingPage.classList.contains('active')) loadPending();
+        }
+
+        // Refresh active trip section
+        const sec = document.getElementById('activeTripSection');
+        if (data.activeRide) {
+          const existingBanner = sec.querySelector('[id^="liveBanner_"]');
+          const existingId = existingBanner ? existingBanner.id.split('_')[1] : null;
+          if (!existingId || existingId != data.activeRide.Ride_Id) {
+            renderActiveTrip(data.activeRide, sec);
+          } else {
+            const statusEl = existingBanner.querySelector('.pill');
+            if (statusEl && statusEl.innerText !== data.activeRide.Ride_Status) {
+              statusEl.innerText = data.activeRide.Ride_Status;
+            }
+          }
+          updateAvailLabel('On Trip');
+        } else {
+          if (sec.innerHTML.trim()) { sec.innerHTML = ''; updateAvailLabel('Online'); loadEarningsStats(); }
+        }
+      } catch(e) {}
+    }, 5000);
+  }
+
+  // ─── NAV ─────────────────────────────────────────────────────────────────────
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(l => {
+      l.classList.remove('active');
+      if (l.getAttribute('onclick') && l.getAttribute('onclick').includes(name)) l.classList.add('active');
+    });
+    document.getElementById('page-' + name).classList.add('active');
+    if (name === 'pending') loadPending();
+    if (name === 'trips') loadTrips();
+    if (name === 'earnings') loadEarningsStats();
+  }
+
+  function logout() { localStorage.clear(); window.location = '/login'; }
+
+  function showToast(msg, color) {
+    const t = document.createElement('div');
+    t.style.cssText = `position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:${color};color:#000;padding:12px 24px;border-radius:100px;font-weight:700;z-index:9999;font-size:0.9rem`;
+    t.innerText = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  init();
+</script>
+</body>
+</html>

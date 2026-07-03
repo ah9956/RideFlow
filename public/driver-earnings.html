@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RideFlow - Driver Earnings</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 24px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; margin-bottom: 10px; }
+    .muted { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Driver Earnings</h1>
+    <div class="card">
+      <div class="muted">Completed rides and fare totals are shown from your ride list.</div>
+      <h2 id="total">Total: -</h2>
+    </div>
+    <div id="list"></div>
+  </div>
+  <script>
+    function load() {
+      const t = localStorage.getItem('rf_token');
+      fetch('/api/driver/rides', { headers: { Authorization: 'Bearer ' + t } })
+      .then(res => res.json())
+      .then(rides => {
+        const completed = rides.filter(r => r.Ride_Status === 'Completed');
+        document.getElementById('list').innerHTML = completed.map(r => `
+          <div class="card">Ride #${r.Ride_Id}: Rs ${r.Fare}</div>
+        `).join('');
+      });
+    }
+    load();
+  </script>
+</body>
+</html>

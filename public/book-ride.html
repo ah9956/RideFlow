@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RideFlow — Book Your Premium Ride</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="index.css"/>
+  <style>
+    body {
+      background: #050508;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .booking-card {
+      width: 100%;
+      max-width: 600px;
+      animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vehicle-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .vehicle-option {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .vehicle-option:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .vehicle-option.active {
+      background: var(--accent-gradient);
+      border-color: transparent;
+      color: #000;
+      box-shadow: 0 8px 24px rgba(247, 201, 72, 0.2);
+    }
+    .vehicle-option .icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .vehicle-option .label {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .fare-preview {
+      background: linear-gradient(135deg, rgba(247, 201, 72, 0.1) 0%, rgba(255, 107, 53, 0.05) 100%);
+      border: 1px dashed rgba(247, 201, 72, 0.3);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      display: none;
+    }
+    .fare-preview.show {
+      display: flex;
+      animation: fadeIn 0.4s ease-out;
+    }
+    .fare-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .payment-methods {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .pay-method {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .pay-method.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(247, 201, 72, 0.05);
+    }
+    .promo-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .promo-row input {
+      flex: 1;
+    }
+    .promo-msg {
+      font-size: 0.82rem;
+      margin-top: -16px;
+      margin-bottom: 16px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: none;
+    }
+    .promo-msg.ok  { background: rgba(34,197,94,0.1); color: #22c55e; display: block; }
+    .promo-msg.err { background: rgba(239,68,68,0.1);  color: #ef4444;  display: block; }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  
+  <div class="booking-card glass-card">
+    <div style="margin-bottom: 32px; text-align: center;">
+      <h1 style="font-family: 'Syne', sans-serif; font-size: 2.2rem; margin-bottom: 8px;">Book a Ride</h1>
+      <p style="color: var(--text-dim);">Enter your journey details to get started.</p>
+    </div>
+
+    <div class="input-group">
+      <label>Pickup Address</label>
+      <input type="text" id="pickup" placeholder="e.g. Blue Area, Islamabad" oninput="triggerEstimate()" />
+    </div>
+
+    <div class="input-group">
+      <label>Dropoff Address</label>
+      <input type="text" id="dropoff" placeholder="e.g. Centaurus Mall" oninput="triggerEstimate()" />
+    </div>
+
+    <label style="display: block; margin-bottom: 12px; font-weight: 700; font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase;">Vehicle Type</label>
+    <div class="vehicle-selector">
+      <div class="vehicle-option active" onclick="selectVehicle('Economy', this)">
+        <span class="icon">🚗</span>
+        <span class="label">Economy</span>
+      </div>
+      <div class="vehicle-option" onclick="selectVehicle('Premium', this)">
+        <span class="icon">✨</span>
+        <span class="label">Premium</span>
+      </div>
+      <div class="vehicle-option" onclick="selectVehicle('Bike', this)">
+        <span class="icon">🏍️</span>
+        <span class="label">Bike</span>
+      </div>
+    </div>
+
+    <div class="fare-preview" id="farePreview">
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Estimated Fare</div>
+        <div style="font-size: 0.75rem; color: var(--accent); margin-top: 2px;" id="surgeLabel">Standard Pricing</div>
+      </div>
+      <div class="fare-val" id="estimatedAmount">Rs. 0</div>
+    </div>
+
+    <label style="display: block; margin-bottom: 12px; font-weight: 700; font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase;">Promo Code</label>
+    <div class="promo-row">
+      <input type="text" id="promoInput" placeholder="Enter promo code (e.g. RIDE20)" style="text-transform:uppercase"/>
+      <button class="btn btn-outline" style="padding:12px 20px; border-radius:12px; white-space:nowrap;" onclick="applyPromo()">Apply</button>
+    </div>
+    <div class="promo-msg" id="promoMsg"></div>
+
+    <label style="display: block; margin-bottom: 12px; font-weight: 700; font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase;">Payment Method</label>
+    <div class="payment-methods">
+      <div class="pay-method active" id="method-Cash" onclick="selectMethod('Cash')">💵 Cash</div>
+      <div class="pay-method" id="method-Wallet" onclick="selectMethod('Wallet')">💰 Wallet</div>
+    </div>
+
+    <button class="btn btn-primary" style="width: 100%; padding: 18px; font-size: 1.1rem;" onclick="bookRide()" id="bookBtn">
+      Request Ride
+    </button>
+    
+    <div style="text-align: center; margin-top: 20px;">
+      <a href="/rider-dashboard" style="color: var(--text-muted); text-decoration: none; font-size: 0.9rem;">← Back to Dashboard</a>
+    </div>
+  </div>
+
+  <script>
+    let selectedVehicle = 'Economy';
+    let selectedMethod = 'Cash';
+    let estimatedFare = 0;
+    const token = localStorage.getItem('rf_token');
+    const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+    if (!token) window.location = '/login';
+
+    function selectVehicle(type, el) {
+      selectedVehicle = type;
+      document.querySelectorAll('.vehicle-option').forEach(opt => opt.classList.remove('active'));
+      el.classList.add('active');
+      triggerEstimate();
+    }
+
+    function selectMethod(method) {
+      selectedMethod = method;
+      document.querySelectorAll('.pay-method').forEach(opt => opt.classList.remove('active'));
+      document.getElementById('method-' + method).classList.add('active');
+    }
+
+    let estimateTimeout;
+    function triggerEstimate() {
+      const p = document.getElementById('pickup').value;
+      const d = document.getElementById('dropoff').value;
+      
+      if (p.length > 5 && d.length > 5) {
+        clearTimeout(estimateTimeout);
+        estimateTimeout = setTimeout(getEstimation, 600);
+      }
+    }
+
+    async function getEstimation() {
+      const p = document.getElementById('pickup').value;
+      const d = document.getElementById('dropoff').value;
+      
+      try {
+        const res = await fetch('/api/fare/estimate', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ 
+            distance_km: 7.5, // Mock distance for now
+            duration_min: 18, // Mock duration
+            vehicle_type: selectedVehicle 
+          })
+        });
+        const data = await res.json();
+        estimatedFare = data.fare;
+        
+        document.getElementById('estimatedAmount').innerText = 'Rs. ' + data.fare;
+        document.getElementById('surgeLabel').innerText = data.surgeMultiplier > 1 ? `🔥 Surge x${data.surgeMultiplier}` : '✅ Standard Pricing';
+        document.getElementById('farePreview').classList.add('show');
+      } catch (e) {
+        console.error('Estimation failed', e);
+      }
+    }
+
+    let appliedPromoCode = '';
+    let discountAmount = 0;
+
+    async function applyPromo() {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      const msg = document.getElementById('promoMsg');
+      if (!code) { msg.className = 'promo-msg err'; msg.innerText = 'Please enter a promo code.'; return; }
+      if (!estimatedFare) { msg.className = 'promo-msg err'; msg.innerText = 'Enter pickup & drop-off first to get a fare estimate.'; return; }
+
+      msg.className = 'promo-msg'; msg.innerText = 'Checking...';
+
+      try {
+        const res = await fetch('/api/rider/validate-promo', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ code, fare: estimatedFare })
+        });
+        const data = await res.json();
+        if (data.valid) {
+          appliedPromoCode = code;
+          discountAmount = data.discount;
+          const newFare = estimatedFare - discountAmount;
+          document.getElementById('estimatedAmount').innerText = `Rs. ${newFare} (was Rs. ${estimatedFare})`;
+          msg.className = 'promo-msg ok';
+          msg.innerText = `✓ ${data.message}`;
+        } else {
+          appliedPromoCode = ''; discountAmount = 0;
+          msg.className = 'promo-msg err';
+          msg.innerText = `✗ ${data.message}`;
+        }
+      } catch(e) {
+        msg.className = 'promo-msg err'; msg.innerText = 'Error checking code.';
+      }
+    }
+
+    async function bookRide() {
+      const p = document.getElementById('pickup').value;
+      const d = document.getElementById('dropoff').value;
+      const btn = document.getElementById('bookBtn');
+      
+      if (!p || !d) return alert('Please enter both locations');
+      
+      btn.disabled = true;
+      btn.innerText = 'Requesting Driver...';
+      
+      const finalFare = estimatedFare ? (estimatedFare - discountAmount) : 150;
+
+      try {
+        const res = await fetch('/api/rider/book', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ 
+            pickup_address: p, 
+            dropoff_address: d, 
+            fare: finalFare,
+            vehicle_type: selectedVehicle,
+            payment_method: selectedMethod,
+            promo_code: appliedPromoCode || undefined
+          })
+        });
+        const data = await res.json();
+        
+        if (data.rideId) {
+          localStorage.setItem('pref_method_' + data.rideId, selectedMethod);
+          alert('Ride Requested Successfully! Redirecting to Dashboard...');
+          window.location = '/rider-dashboard';
+        } else {
+          alert(data.error || 'Booking failed');
+        }
+      } catch (e) {
+        alert('An error occurred');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Request Ride';
+      }
+    }
+  </script>
+</body>
+</html>

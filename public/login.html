@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RideFlow — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="index.css"/>
+<style>
+  body {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top left, #0f0f1a, #050508);
+  }
+  .login-container {
+    width: 100%;
+    max-width: 440px;
+    padding: 20px;
+  }
+  .logo-box {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .logo-icon {
+    font-size: 3rem;
+    margin-bottom: 12px;
+    display: inline-block;
+    filter: drop-shadow(0 0 12px rgba(247, 201, 72, 0.4));
+  }
+  .logo-box h1 {
+    font-size: 2.8rem;
+    margin-bottom: 4px;
+  }
+  .logo-box h1 span {
+    color: var(--accent);
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .logo-box p {
+    color: var(--text-dim);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .auth-card {
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: var(--accent-gradient);
+  }
+  .social-login {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .footer-links {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+  }
+  .footer-links a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 700;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover {
+    color: #fff;
+  }
+  .signup-options {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .signup-options span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  #errorMsg {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: var(--error);
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    margin-bottom: 20px;
+    display: none;
+    animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  @keyframes shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+  }
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="login-container">
+  <div class="logo-box animate-fade">
+    <div class="logo-icon">🚗</div>
+    <h1>Ride<span>Flow</span></h1>
+    <p>Premium City Mobility</p>
+  </div>
+  
+  <div class="glass-card auth-card animate-slide">
+    <h2 style="margin-bottom: 8px">Sign In</h2>
+    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 28px">Enter your credentials to access your account</p>
+    
+    <div id="errorMsg"></div>
+    
+    <div class="input-group">
+      <label>Email Address</label>
+      <input type="email" id="email" placeholder="name@company.com" autocomplete="email"/>
+    </div>
+    
+    <div class="input-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+        <label style="margin-bottom:0">Password</label>
+        <a href="#" style="font-size:0.75rem; color:var(--accent); text-decoration:none; font-weight:700">Forgot?</a>
+      </div>
+      <input type="password" id="password" placeholder="••••••••" autocomplete="current-password"/>
+    </div>
+    
+    <button class="btn btn-primary" style="width: 100%; height: 52px" onclick="login()" id="loginBtn">
+      <span>Continue</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+    </button>
+    
+    <div class="signup-options">
+      <span>New to RideFlow?</span>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+        <a href="/signup-rider" class="btn btn-secondary btn-sm">As Rider</a>
+        <a href="/signup-driver" class="btn btn-secondary btn-sm">As Driver</a>
+      </div>
+    </div>
+  </div>
+  
+  <div class="footer-links animate-fade">
+    <p>© 2026 RideFlow Technologies. All rights reserved.</p>
+  </div>
+</div>
+
+<script>
+  function login() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const btn = document.getElementById('loginBtn');
+    const err = document.getElementById('errorMsg');
+    
+    if(!email || !password) {
+      err.innerText = "Please fill in all fields";
+      err.style.display = 'block';
+      return;
+    }
+    
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-inline"></span> Processing...';
+    err.style.display = 'none';
+
+    fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    }).then(res => res.json()).then(data => {
+      if (data.token) {
+        localStorage.setItem('rf_token', data.token);
+        localStorage.setItem('rf_role', data.role);
+        localStorage.setItem('rf_user', JSON.stringify(data));
+        
+        window.location = data.role === 'Admin' ? '/admin-dashboard' : 
+                         data.role === 'Rider' ? '/rider-dashboard' : '/driver-dashboard';
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Continue</span> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+        err.innerText = data.error || 'Invalid credentials';
+        err.style.display = 'block';
+      }
+    }).catch(e => {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Continue</span>';
+      err.innerText = "Connection error. Please try again.";
+      err.style.display = 'block';
+    });
+  }
+</script>
+</body>
+</html>

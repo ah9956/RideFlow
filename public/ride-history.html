@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RideFlow — Your Activity</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="index.css"/>
+  <style>
+    body {
+      background: #050508;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .history-header {
+      margin-bottom: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .history-card {
+      margin-bottom: 20px;
+      padding: 24px;
+      transition: all 0.3s;
+    }
+    .history-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    .ride-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .route-info {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .route-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      position: relative;
+    }
+    .route-dot::after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      left: 5px;
+      width: 2px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .status-badge {
+      padding: 6px 14px;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .status-Completed { background: rgba(34, 197, 94, 0.1); color: #22c55e; }
+    .status-Requested { background: rgba(247, 201, 72, 0.1); color: var(--accent); }
+    .status-Cancelled { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    
+    .payment-action {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  
+  <div class="container">
+    <div class="history-header">
+      <div>
+        <h1 style="font-family: 'Syne', sans-serif; font-size: 2.5rem;">Ride History</h1>
+        <p style="color: var(--text-dim);">Review your past journeys and manage payments.</p>
+      </div>
+      <a href="/rider-dashboard" class="btn btn-outline" style="padding: 10px 20px; border-radius: 12px;">Dashboard</a>
+    </div>
+
+    <div id="historyList">
+      <div class="empty-state">Loading your journeys...</div>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('rf_token');
+    const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/rider/rides', { headers });
+        const rides = await res.json();
+        const list = document.getElementById('historyList');
+
+        if (rides.length === 0) {
+          list.innerHTML = '<div class="glass-card" style="text-align:center; padding:60px;"><h3>No rides found</h3><p style="color:var(--text-dim)">Your journey history will appear here.</p></div>';
+          return;
+        }
+
+        list.innerHTML = rides.map(r => {
+          const isCompleted = r.Ride_Status === 'Completed';
+          
+          return `
+            <div class="glass-card history-card animate-slide">
+              <div class="ride-meta">
+                <div style="font-size: 0.85rem; color: var(--text-muted);">${new Date(r.Start_Time || Date.now()).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}</div>
+                <div class="status-badge status-${r.Ride_Status.replace(/ /g, '')}">${r.Ride_Status}</div>
+              </div>
+              
+              <div style="margin-bottom: 20px;">
+                <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px;">
+                  <span style="color: var(--accent);">●</span>
+                  <span style="font-weight: 600;">${r.Pickup_Address}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span style="color: #ef4444;">■</span>
+                  <span style="font-weight: 600;">${r.Dropoff_Address}</span>
+                </div>
+              </div>
+
+              <div class="payment-action">
+                <div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Final Fare</div>
+                  <div style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--accent);">Rs. ${r.Fare || 0}</div>
+                </div>
+                ${isCompleted ? `
+                  <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
+                    <button class="btn btn-secondary btn-sm" onclick="payViaWallet(${r.Ride_Id}, ${r.Fare})">Pay via Wallet</button>
+                    <button class="btn btn-outline btn-sm" onclick="alert('Cash payment confirmed with driver')">Cash Paid</button>
+                    <button class="btn btn-outline btn-sm" style="border-color: var(--accent); color: var(--accent);" onclick="openRateModal(${r.Ride_Id})">⭐ Rate Driver</button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        document.getElementById('historyList').innerHTML = '<div class="glass-card" style="text-align:center; padding:60px; color:#ef4444;">Error loading history</div>';
+      }
+    }
+
+    async function payViaWallet(rideId, amount) {
+      if (!confirm(`Confirm wallet payment of Rs. ${amount}?`)) return;
+      
+      try {
+        const res = await fetch('/api/payment/mark-paid', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ ride_id: rideId, method: 'Wallet' })
+        });
+        
+        if (res.ok) {
+          alert('Payment successful!');
+          loadHistory();
+        } else {
+          const data = await res.json();
+          alert(data.error || 'Payment failed');
+        }
+      } catch (e) {
+        alert('An error occurred');
+      }
+    }
+
+    loadHistory();
+
+    function openRateModal(rideId) {
+      const existing = document.getElementById('riderRateModal');
+      if (existing) existing.remove();
+
+      const modal = document.createElement('div');
+      modal.id = 'riderRateModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(6px)';
+      modal.innerHTML = `
+        <div style="background:#111118;border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:32px;width:100%;max-width:420px">
+          <h3 style="font-family:'Syne',sans-serif;font-size:1.5rem;margin-bottom:8px;color:#fff">Rate Your Pilot</h3>
+          <p style="color:rgba(255,255,255,0.5);font-size:0.9rem;margin-bottom:24px">How was your journey with this driver?</p>
+          <div id="rateStars" data-selected="5" style="display:flex;gap:12px;font-size:2.5rem;margin-bottom:24px;justify-content:center">
+            ${[1,2,3,4,5].map(v => `<span class="rstar" data-v="${v}" style="cursor:pointer;color:#f7c948;opacity:1;transition:opacity 0.2s">★</span>`).join('')}
+          </div>
+          <div style="margin-bottom:20px">
+            <label style="font-size:0.8rem;font-weight:700;text-transform:uppercase;color:rgba(255,255,255,0.4);display:block;margin-bottom:8px">Feedback (Optional)</label>
+            <textarea id="rateComment" placeholder="Write a compliment or suggestion..." rows="3"
+              style="resize:none;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;width:100%;color:#fff;padding:12px;font-family:inherit;font-size:0.9rem;box-sizing:border-box"></textarea>
+          </div>
+          <div style="display:flex;gap:12px">
+            <button onclick="submitDriverRating(${rideId})"
+              style="flex:1;padding:14px;background:linear-gradient(135deg,#f7c948,#ff6b35);color:#000;font-weight:700;border:none;border-radius:12px;cursor:pointer;font-size:1rem">
+              Share Feedback
+            </button>
+            <button onclick="document.getElementById('riderRateModal').remove()"
+              style="padding:14px 20px;background:transparent;color:rgba(255,255,255,0.6);font-weight:600;border:1px solid rgba(255,255,255,0.15);border-radius:12px;cursor:pointer">
+              Skip
+            </button>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+
+      modal.querySelectorAll('.rstar').forEach(s => {
+        s.addEventListener('click', () => {
+          const v = parseInt(s.dataset.v);
+          document.getElementById('rateStars').dataset.selected = v;
+          modal.querySelectorAll('.rstar').forEach(st => {
+            st.style.opacity = parseInt(st.dataset.v) <= v ? '1' : '0.3';
+          });
+        });
+      });
+      modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    }
+
+    async function submitDriverRating(rideId) {
+      const score = document.getElementById('rateStars').dataset.selected || 5;
+      const comment = document.getElementById('rateComment').value;
+      try {
+        const res = await fetch('/api/rider/rate-driver', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ ride_id: rideId, score: parseInt(score), comment })
+        });
+        const modal = document.getElementById('riderRateModal');
+        if (modal) modal.remove();
+        if (res.ok) {
+          const toast = document.createElement('div');
+          toast.style.cssText = 'position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#22c55e;color:#000;padding:12px 24px;border-radius:100px;font-weight:700;z-index:9999';
+          toast.innerText = '✓ Rating submitted successfully!';
+          document.body.appendChild(toast);
+          setTimeout(() => toast.remove(), 3000);
+        } else {
+          const data = await res.json();
+          alert(data.error || 'Rating failed');
+        }
+      } catch (e) {
+        alert('An error occurred while submitting');
+      }
+    }
+  </script>
+</body>
+</html>
